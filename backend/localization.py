@@ -215,8 +215,13 @@ class DiseaseLocalizer:
         img_224 = orig_rgb.resize(self.input_size, Image.Resampling.BILINEAR)
         rgb_224 = np.array(img_224, dtype=np.float32)
 
-        # True Grad-CAM++ multi-scale activation map
-        cam_224, _ = self.compute_gradcam(rgb_224, class_idx)
+        # Healthy predictions do not need Grad-CAM or lesion analysis. Skipping it
+        # keeps the request responsive while preserving the full diseased workflow.
+        cam_224, _ = (
+            (np.zeros(self.input_size, dtype=np.float32), None)
+            if is_healthy
+            else self.compute_gradcam(rgb_224, class_idx)
+        )
 
         # Working size for crisp CV segmentation (preserve aspect ratio, max 256px)
         seg_scale = 256.0 / max(ow, oh)
