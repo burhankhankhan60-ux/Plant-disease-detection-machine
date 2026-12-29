@@ -131,7 +131,7 @@ def load_ai_model() -> None:
 
         input_h = int(model.input_shape[1] or 224)
         input_w = int(model.input_shape[2] or 224)
-        localizer = DiseaseLocalizer(model, input_size=(input_h, input_w), model_path=MODEL_PATH)
+        localizer = DiseaseLocalizer(model, input_size=(input_h, input_w), model_path=TFLITE_MODEL_PATH)
 
         crops = sorted({parse_class_label(c)[0] for c in class_names})
         model_meta = {

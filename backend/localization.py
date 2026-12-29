@@ -113,7 +113,7 @@ class DiseaseLocalizer:
 
     def _build_grad_model(self) -> None:
         backbone, deep_name, mid_name, head_layers = _find_mobilenet_and_head(self.model)
-        if backbone is None or not head_layers:
+        if backbone is None or not head_layers or tf is None:
             return
         try:
             outputs = [backbone.get_layer(deep_name).output]
@@ -133,17 +133,23 @@ class DiseaseLocalizer:
         arr = rgb_224.astype(np.float32)
         if self.has_internal_prep:
             return arr
+        if tf is None:
+            return np.clip((arr / 127.5) - 1.0, -1.0, 1.0)
         return tf.keras.applications.mobilenet_v2.preprocess_input(arr.copy())
 
     def preprocess_for_backbone(self, rgb_224: np.ndarray) -> np.ndarray:
         """MobileNetV2 backbone always expects [-1, 1] scaled pixels."""
         arr = rgb_224.astype(np.float32)
+        if tf is None:
+            return (arr / 127.5) - 1.0
         if self.backbone is not None and "efficientnet" in self.backbone.name.lower():
             return tf.keras.applications.efficientnet.preprocess_input(arr.copy())
         return (arr / 127.5) - 1.0
 
     def compute_gradcam(self, rgb_224: np.ndarray, class_idx: int) -> Tuple[np.ndarray, Optional[np.ndarray]]:
         """Compute multi-scale Grad-CAM heatmap in [0, 1] aligned to input_size."""
+        if tf is None:
+            return np.zeros(self.input_size, dtype=np.float32), None
         if self.grad_model is None:
             return np.zeros(self.input_size, dtype=np.float32), None
 
