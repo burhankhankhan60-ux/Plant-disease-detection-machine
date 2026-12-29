@@ -1,0 +1,94 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.virtualenv/
+
+# Flask / application runtime
+instance/
+.webassets-cache/
+backend/uploads/
+backend/*.db
+backend/*.sqlite
+backend/*.sqlite3
+history.db
+history.db-journal
+history.db-wal
+history.db-shm
+
+# ML, TensorFlow, Keras and model caches
+.keras/
+.keras_cache/
+keras_cache/
+.cache/
+checkpoints/
+logs/
+tensorboard/
+wandb/
+*.h5
+*.onnx
+
+# Datasets and generated training output
+PlantVillage/
+dataset/
+datasets/
+data/raw/
+
+# Editors / OS
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
