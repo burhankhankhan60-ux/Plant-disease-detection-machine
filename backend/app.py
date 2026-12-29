@@ -55,10 +55,14 @@ CORS(app)
 FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
 SAMPLE_DIR = os.path.join(PROJECT_DIR, "sample_images")
 MODEL_PATH = os.path.join(PROJECT_DIR, "model", "plant_model.keras")
+TFLITE_MODEL_PATH = os.path.join(PROJECT_DIR, "model", "plant_model.tflite")
 CLASS_PATH = os.path.join(PROJECT_DIR, "model", "class_names.json")
 METRICS_PATH = os.path.join(PROJECT_DIR, "model", "metrics.json")
 DB_PATH = os.path.join(BASE_DIR, "history.db")
 HISTORY_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads", "history")
+if os.environ.get("VERCEL"):
+    DB_PATH = os.path.join("/tmp", "plantguard_history.db")
+    HISTORY_UPLOAD_DIR = os.path.join("/tmp", "plantguard_history")
 CONFIDENCE_THRESHOLD = 0.60
 
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
@@ -72,17 +76,51 @@ model_error: Optional[str] = None
 model_meta: Dict[str, Any] = {}
 
 
+class LiteKerasModel:
+    """Small TensorFlow Lite inference adapter matching the Keras .predict contract."""
+
+    def __init__(self, model_path: str) -> None:
+        try:
+            from tflite_runtime.interpreter import Interpreter
+        except ImportError as exc:
+            raise RuntimeError("tflite-runtime is required for lightweight inference.") from exc
+
+        self.interpreter = Interpreter(model_path=model_path)
+        self.interpreter.allocate_tensors()
+        self.input_details = self.interpreter.get_input_details()
+        self.output_details = self.interpreter.get_output_details()
+        self.input_shape = tuple(self.input_details[0]["shape"])
+        self.output_shape = tuple(self.output_details[0]["shape"])
+
+    def predict(self, batch: np.ndarray, verbose: int = 0) -> np.ndarray:
+        del verbose
+        input_data = np.asarray(batch, dtype=self.input_details[0]["dtype"])
+        self.interpreter.set_tensor(self.input_details[0]["index"], input_data)
+        self.interpreter.invoke()
+        return np.asarray(self.interpreter.get_tensor(self.output_details[0]["index"]))
+
+
 def load_ai_model() -> None:
     global model, localizer, class_names, model_error, model_meta
     try:
-        from tensorflow.keras.models import load_model
-
-        if not os.path.isfile(MODEL_PATH):
-            raise FileNotFoundError(f"Trained model not found at {MODEL_PATH}")
         if not os.path.isfile(CLASS_PATH):
             raise FileNotFoundError(f"Class label file not found at {CLASS_PATH}")
 
-        model = load_model(MODEL_PATH)
+        lite_error = None
+        if os.path.isfile(TFLITE_MODEL_PATH):
+            try:
+                model = LiteKerasModel(TFLITE_MODEL_PATH)
+            except RuntimeError as exc:
+                lite_error = exc
+
+        if model is None:
+            if not os.path.isfile(MODEL_PATH):
+                raise FileNotFoundError(
+                    f"Trained model not found at {MODEL_PATH}"
+                    + (f" ({lite_error})" if lite_error else "")
+                )
+            from tensorflow.keras.models import load_model
+            model = load_model(MODEL_PATH)
         with open(CLASS_PATH, "r", encoding="utf-8") as f:
             class_names = json.load(f)
 
@@ -97,7 +135,7 @@ def load_ai_model() -> None:
 
         crops = sorted({parse_class_label(c)[0] for c in class_names})
         model_meta = {
-            "architecture": "MobileNetV2 (Transfer Learning)",
+            "architecture": "MobileNetV2 (TensorFlow Lite)" if isinstance(model, LiteKerasModel) else "MobileNetV2 (Transfer Learning)",
             "input_size": [input_h, input_w],
             "classes": len(class_names),
             "crops": crops,

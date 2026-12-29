@@ -21,10 +21,14 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-import tensorflow as tf
+
+try:
+    import tensorflow as tf
+except ImportError:
+    tf = None
 
 
-def model_has_internal_preprocessing(model: tf.keras.Model, model_path: Optional[str] = None) -> bool:
+def model_has_internal_preprocessing(model: Any, model_path: Optional[str] = None) -> bool:
     """Detect whether preprocess_input (TrueDivide/Subtract/Rescaling) is baked into the graph.
 
     Inspects both the Keras runtime layers AND the `.keras` archive config.json (Keras 3
@@ -61,7 +65,7 @@ def model_has_internal_preprocessing(model: tf.keras.Model, model_path: Optional
     return False
 
 
-def _find_mobilenet_and_head(model: tf.keras.Model):
+def _find_mobilenet_and_head(model: Any):
     """Locate the backbone Functional layer and classification head layers inside the Keras model."""
     backbone = None
     for l in model.layers:
@@ -97,7 +101,7 @@ def _find_mobilenet_and_head(model: tf.keras.Model):
 class DiseaseLocalizer:
     """Reusable, thread-safe-friendly Grad-CAM + CV lesion segmentation engine."""
 
-    def __init__(self, model: tf.keras.Model, input_size: Tuple[int, int] = (224, 224), model_path: Optional[str] = None):
+    def __init__(self, model: Any, input_size: Tuple[int, int] = (224, 224), model_path: Optional[str] = None):
         self.model = model
         self.input_size = input_size
         self.has_internal_prep = model_has_internal_preprocessing(model, model_path=model_path)
