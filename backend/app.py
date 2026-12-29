@@ -19,6 +19,12 @@ import sys
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
+# Keep TensorFlow single-threaded on small free-tier cloud instances.
+os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
+os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "1")
+os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
